@@ -1,8 +1,10 @@
-namespace TeamTaskManagementSystem.Domain.Enums;
-public enum TaskStatus
+namespace TeamTaskManagementSystem.Domain.Enums
 {
-    New,
-    InProgress,
-    Done,
-    Archived
+    public enum TaskStatus
+    {
+        New,
+        InProgress,
+        Done,
+        Archived
+    }
 }

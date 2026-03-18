@@ -1,22 +1,28 @@
-using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic; // Обов'язково для IEnumerable
+using System.Linq;
+using TeamTaskManagementSystem.Database;
 using TeamTaskManagementSystem.Domain.Entities;
-public class UserRepository : IUserRepository
+
+namespace TeamTaskManagementSystem.Repositories
 {
-    private readonly AppDbContext _context;
-    public UserRepository(AppDbContext context)
+    public class UserRepository : IUserRepository
     {
-        _context = context;
-    }
-    public async Task<List<ApplicationUser>> GetAll()
-    {
-        return await _context.Users.ToListAsync();
-    }
-    public async Task<ApplicationUser> GetById(int id)
-    {
-        return await _context.Users.FindAsync(id);
-    }
-    public async Task Add(ApplicationUser user)
-    {
-        await _context.Users.AddAsync(user);
+        private readonly ApplicationDbContext _context;
+
+        public UserRepository(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        public ApplicationUser GetById(int id)
+        {
+            return _context.Users.FirstOrDefault(u => u.Id == id);
+        }
+
+        // --- ТОЙ САМИЙ МЕТОД, ЯКОГО БРАКУВАЛО ---
+        public IEnumerable<ApplicationUser> GetAll()
+        {
+            return _context.Users.ToList();
+        }
     }
 }

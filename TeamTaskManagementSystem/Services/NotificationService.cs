@@ -1,20 +1,13 @@
-using TeamTaskManagementSystem.Domain.Entities;
-using TeamTaskManagementSystem.Observers;
-public class NotificationService
+using System;
+namespace TeamTaskManagementSystem.Services
 {
-    private readonly IEnumerable<ITaskObserver> _observers;
-    public NotificationService(IEnumerable<ITaskObserver> observers)
+    public class NotificationService
     {
-        _observers = observers;
-    }
-    public void NotifyTaskAssigned(Task task)
-    {
-        foreach (var observer in _observers)
-            observer.OnTaskAssigned(task);
-    }
-    public void NotifyTaskCompleted(Task task)
-    {
-        foreach (var observer in _observers)
-            observer.OnTaskCompleted(task);
+        // Цей сервіс можна використовувати для ручного відправлення сповіщень,
+        // наприклад, масової розсилки системних повідомлень адміністратором.
+        public void SendCustomNotification(string message)
+        {
+            Console.WriteLine($"[Custom System Notification] {message}");
+        }
     }
 }

@@ -1,7 +1,9 @@
-namespace TeamTaskManagementSystem.Domain.Enums;
-public enum PriorityLevel
+namespace TeamTaskManagementSystem.Domain.Enums
 {
-    Low,
-    Medium,
-    High
+    public enum PriorityLevel
+    {
+        Low,
+        Medium,
+        High
+    }
 }

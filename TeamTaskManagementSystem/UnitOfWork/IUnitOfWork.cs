@@ -1,6 +1,7 @@
-public interface IUnitOfWork
+namespace TeamTaskManagementSystem.UnitOfWork
 {
-    ITaskRepository Tasks { get; }
-    IUserRepository Users { get; }
-    Task Save();
+    public interface IUnitOfWork
+    {
+        void Save();
+    }
 }

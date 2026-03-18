@@ -1,13 +1,23 @@
 using TeamTaskManagementSystem.Domain.Entities;
-public class FeatureTaskFactory : TaskFactory
+using TeamTaskManagementSystem.DTOs;
+using TeamTaskManagementSystem.Domain.Enums;
+using DomainTask = TeamTaskManagementSystem.Domain.Entities.Task;
+
+namespace TeamTaskManagementSystem.Factories
 {
-    public override Task CreateTask(TaskDto dto)
+    public class FeatureTaskFactory : ITaskFactory
     {
-        return new FeatureTask
+        public DomainTask CreateTask(TaskDto dto)
         {
-            Title = dto.Title,
-            Description = dto.Description,
-            Deadline = dto.Deadline
-        };
+            return new FeatureTask
+            {
+                Title = dto.Title,
+                Description = dto.Description ?? string.Empty, // Запобігаємо null
+                Deadline = dto.Deadline,
+                Priority = (PriorityLevel)dto.Priority, // Явне перетворення int в Enum
+                AssignedToId = dto.AssignedToId,
+                FeatureArea = dto.FeatureArea ?? "General"
+            };
+        }
     }
 }

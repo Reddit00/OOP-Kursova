@@ -1,7 +1,14 @@
+using System.Collections.Generic;
 using TeamTaskManagementSystem.Domain.Entities;
-public interface IUserRepository
+
+namespace TeamTaskManagementSystem.Repositories
 {
-    Task<List<ApplicationUser>> GetAll();
-    Task<ApplicationUser> GetById(int id);
-    Task Add(ApplicationUser user);
+    public interface IUserRepository
+    {
+        // Твої старі методи (наприклад, GetById, Add тощо)
+        ApplicationUser GetById(int id);
+        
+        // НАШ НОВИЙ МЕТОД має бути ТУТ, всередині інтерфейсу:
+        IEnumerable<ApplicationUser> GetAll();
+    }
 }

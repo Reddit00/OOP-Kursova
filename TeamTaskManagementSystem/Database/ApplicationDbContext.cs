@@ -1,29 +1,34 @@
+using DomainTask = TeamTaskManagementSystem.Domain.Entities.Task;
 using Microsoft.EntityFrameworkCore;
 using TeamTaskManagementSystem.Domain.Entities;
-namespace TeamTaskManagementSystem.Data;
-public class AppDbContext : DbContext
+namespace TeamTaskManagementSystem.Database
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options)
-        : base(options)
+    public class ApplicationDbContext : DbContext
     {
-    }
-    public DbSet<Task> Tasks { get; set; }
-    public DbSet<ApplicationUser> Users { get; set; }
-    public DbSet<Team> Teams { get; set; }
-    public DbSet<UserTeam> UserTeams { get; set; }
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<UserTeam>()
-            .HasKey(x => new { x.UserId, x.TeamId });
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+        public DbSet<ApplicationUser> Users { get; set; }
+        public DbSet<DomainTask> Tasks { get; set; }
+        public DbSet<BugTask> BugTasks { get; set; }
+        public DbSet<FeatureTask> FeatureTasks { get; set; }
+        public DbSet<Team> Teams { get; set; }
+        public DbSet<UserTeam> UserTeams { get; set; }
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<UserTeam>()
-            .HasOne(x => x.User)
-            .WithMany()
-            .HasForeignKey(x => x.UserId);
+            // Налаштування зв'язку багато-до-багатьох для UserTeam
+            modelBuilder.Entity<UserTeam>()
+                .HasKey(ut => new { ut.UserId, ut.TeamId });
 
-        modelBuilder.Entity<UserTeam>()
-            .HasOne(x => x.Team)
-            .WithMany(x => x.UserTeams)
-            .HasForeignKey(x => x.TeamId);
+            modelBuilder.Entity<UserTeam>()
+                .HasOne(ut => ut.User)
+                .WithMany(u => u.UserTeams)
+                .HasForeignKey(ut => ut.UserId);
+
+            modelBuilder.Entity<UserTeam>()
+                .HasOne(ut => ut.Team)
+                .WithMany(t => t.UserTeams)
+                .HasForeignKey(ut => ut.TeamId);
+        }
     }
 }

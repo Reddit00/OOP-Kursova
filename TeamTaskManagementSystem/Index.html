@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow Professional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .sidebar-item.active { background-color: #e2e8f0; color: #1e293b; border-right: 4px solid #4f46e5; }
+        .glass-header { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); }
+        .hidden-screen { display: none !important; }
+        .task-card:active { cursor: grabbing; }
+        .drop-zone-active { background-color: rgba(79, 70, 229, 0.05); border-radius: 1rem; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <div id="login-screen" class="flex flex-col items-center justify-center w-full bg-cover bg-center h-full" 
+         style="background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1350&q=80');">
+        <div class="bg-white/90 p-10 rounded-3xl shadow-2xl backdrop-blur-md w-full max-w-md border border-white">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-gray-800 mb-2">TaskFlow</h1>
+                <p class="text-gray-500 italic text-sm">Plan. Track. Finish.</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Email</label>
+                    <input type="email" id="login-email" placeholder="admin@team.com або worker@team.com" 
+                           class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Пароль</label>
+                    <input type="password" placeholder="••••••••" 
+                           class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                </div>
+                <button onclick="handleLogin()" 
+                        class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition-all mt-4">
+                    Увійти до системи
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-interface" class="flex w-full hidden-screen h-full">
+        <aside class="w-64 bg-white border-r border-gray-100 flex flex-col h-full">
+            <div class="p-8">
+                <h2 class="text-2xl font-black text-indigo-600 tracking-tight italic">TaskFlow</h2>
+            </div>
+            <nav class="flex-1 px-4 space-y-2">
+                <a href="#" class="sidebar-item active flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all">
+                    <span class="mr-3">📂</span> Проєкти
+                </a>
+                <a href="#" id="team-board-link" class="sidebar-item flex items-center px-4 py-3 text-sm font-medium text-gray-500 rounded-xl hover:bg-gray-50 transition-all">
+                    <span class="mr-3">👥</span> Команда
+                </a>
+                <a href="#" class="sidebar-item flex items-center px-4 py-3 text-sm font-medium text-gray-500 rounded-xl hover:bg-gray-50 transition-all">
+                    <span class="mr-3">⚙️</span> Налаштування
+                </a>
+            </nav>
+            <div class="p-4 mt-auto border-t border-gray-50">
+                <div class="flex items-center p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div id="user-initials" class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold shadow-inner">?</div>
+                    <div class="ml-3 overflow-hidden">
+                        <p id="user-display-name" class="text-xs font-bold text-slate-800 truncate">User</p>
+                        <p id="user-role-badge" class="text-[9px] font-black text-indigo-500 uppercase tracking-widest">Role</p>
+                    </div>
+                    <button onclick="logout()" class="ml-auto text-slate-300 hover:text-red-500 transition-colors text-lg">🚪</button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-full overflow-hidden">
+            <header class="glass-header h-20 border-b border-gray-100 flex items-center justify-between px-10 shrink-0">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-800" id="section-title">Мій простір</h3>
+                    <p class="text-xs text-slate-400">Сьогодні: 16 березня, 2026</p>
+                </div>
+                <div id="lead-actions" class="hidden">
+                    <button onclick="toggleModal()" class="bg-slate-900 text-white px-6 py-2.5 rounded-full text-xs font-bold hover:bg-indigo-600 transition-all shadow-xl shadow-slate-200">+ Створити задачу</button>
+                </div>
+            </header>
+
+            <div id="kanban-board" class="flex-1 overflow-x-auto p-10 flex gap-8 bg-[#f8fafc]">
+                </div>
+        </main>
+    </div>
+
+    <div id="taskModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-white p-10 rounded-[2.5rem] w-full max-w-lg shadow-2xl border border-white">
+            <h2 class="text-3xl font-bold text-slate-800 mb-8">Нова задача</h2>
+            <div class="space-y-5">
+                <input type="text" id="taskTitle" placeholder="Назва вашої задачі..." class="w-full p-4 rounded-2xl border border-slate-100 bg-slate-50 outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                <textarea id="taskDesc" placeholder="Деталі та контекст..." class="w-full p-4 rounded-2xl border border-slate-100 bg-slate-50 h-32 outline-none focus:ring-2 focus:ring-indigo-500 transition-all"></textarea>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-slate-400 ml-2">Пріоритет</label>
+                        <select id="taskPriority" class="w-full p-4 rounded-2xl border border-slate-100 bg-slate-50 outline-none">
+                            <option value="0">Низький</option>
+                            <option value="1" selected>Середній</option>
+                            <option value="2">Високий</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-slate-400 ml-2">Тип</label>
+                        <select id="taskType" class="w-full p-4 rounded-2xl border border-slate-100 bg-slate-50 outline-none">
+                            <option value="Feature">Feature</option>
+                            <option value="Bug">Bug</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-6 space-y-3">
+                    <button onclick="createTask()" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-bold hover:bg-indigo-700 shadow-xl shadow-indigo-100 transition-all">Створити та опублікувати</button>
+                    <button onclick="toggleModal()" class="w-full text-slate-400 text-sm font-semibold hover:text-slate-600 transition-colors">Скасувати</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. СТАН ТА КОНСТАНТИ
+        let currentUser = { 
+            email: localStorage.getItem('userEmail') || '', 
+            role: localStorage.getItem('userRole') || '' 
+        };
+
+        const API_URL = "http://localhost:5025/api/task";
+        const StatusMap = { 0: 'To Do', 1: 'In Progress', 2: 'Testing', 3: 'Done' };
+        const ReverseStatusMap = { 'To Do': 0, 'In Progress': 1, 'Testing': 2, 'Done': 3 };
+
+        // Авто-логін при завантаженні
+        window.addEventListener('load', () => {
+            if (currentUser.email && currentUser.role) showMainInterface();
+        });
+
+        // 2. ЛОГІКА АВТОРИЗАЦІЇ
+        function handleLogin() {
+            const email = document.getElementById('login-email').value.trim();
+            if(!email) return alert("Будь ласка, введіть Email");
+
+            const role = (email.includes('admin') || email.includes('lead')) ? 'teamlead' : 'worker';
+            
+            localStorage.setItem('userEmail', email);
+            localStorage.setItem('userRole', role);
+            
+            currentUser = { email, role };
+            showMainInterface();
+        }
+
+        function showMainInterface() {
+            document.getElementById('login-screen').classList.add('hidden-screen');
+            document.getElementById('main-interface').classList.remove('hidden-screen');
+            setupUIByRole();
+        }
+
+        function setupUIByRole() {
+            document.getElementById('user-display-name').innerText = currentUser.email;
+            document.getElementById('user-role-badge').innerText = currentUser.role;
+            document.getElementById('user-initials').innerText = currentUser.email[0].toUpperCase();
+
+            const leadActions = document.getElementById('lead-actions');
+            const teamLink = document.getElementById('team-board-link');
+
+            if(currentUser.role === 'teamlead') {
+                leadActions.classList.remove('hidden');
+                teamLink.classList.remove('hidden');
+            } else {
+                leadActions.classList.add('hidden');
+                teamLink.classList.add('hidden');
+            }
+            loadTasks();
+        }
+
+        // 3. РОБОТА З API
+        async function loadTasks() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) return;
+                const tasks = await response.json();
+                renderBoard(tasks);
+            } catch (e) {
+                console.error("Помилка підключення до API");
+            }
+        }
+
+        function renderBoard(tasks) {
+            const columns = [
+                { id: 'To Do', label: 'Треба зробити', emoji: '📋' },
+                { id: 'In Progress', label: 'В процесі', emoji: '⏳' },
+                { id: 'Testing', label: 'Перевірка', emoji: '🔬' },
+                { id: 'Done', label: 'Готово', emoji: '✅' }
+            ];
+
+            const board = document.getElementById('kanban-board');
+            board.innerHTML = '';
+
+            columns.forEach(col => {
+                const colTasks = tasks.filter(t => StatusMap[t.status] === col.id);
+                const colHtml = `
+                    <div class="kanban-column w-80 flex flex-col shrink-0" 
+                         ondrop="drop(event)" ondragover="allowDrop(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)"
+                         data-status="${col.id}">
+                        <div class="flex items-center justify-between mb-6 px-2">
+                            <h4 class="font-black text-slate-400 uppercase text-[10px] tracking-[0.2em]">${col.emoji} ${col.label}</h4>
+                            <span class="bg-white px-3 py-1 rounded-full text-[10px] font-bold text-slate-400 shadow-sm border border-slate-50">${colTasks.length}</span>
+                        </div>
+                        <div class="space-y-4 flex-1 drop-zone transition-all duration-300">
+                            ${colTasks.map(t => createTaskCard(t)).join('')}
+                        </div>
+                    </div>`;
+                board.insertAdjacentHTML('beforeend', colHtml);
+            });
+        }
+
+        function createTaskCard(task) {
+            const priorities = ['bg-emerald-100 text-emerald-600', 'bg-amber-100 text-amber-600', 'bg-rose-100 text-rose-600'];
+            const labels = ['Low', 'Medium', 'High'];
+            
+            return `
+                <div class="task-card bg-white p-6 rounded-[1.5rem] shadow-sm border border-slate-100 cursor-grab active:scale-95 transition-all group" 
+                    draggable="true" ondragstart="drag(event)" id="task-${task.id}" data-task-id="${task.id}">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="${priorities[task.priority]} text-[9px] px-3 py-1 rounded-full font-black uppercase tracking-tighter">
+                            ${labels[task.priority]}
+                        </span>
+                        <button onclick="deleteTask(${task.id})" class="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-500 transition-all text-lg leading-none">
+                            &times;
+                        </button>
+                    </div>
+                    <h5 class="font-bold text-slate-800 text-sm mb-2 leading-snug">${task.title}</h5>
+                    <p class="text-[11px] text-slate-400 leading-relaxed line-clamp-3 mb-4">${task.description || ''}</p>
+                </div>`;
+        }
+        async function deleteTask(id) {
+            if (!confirm("Ви впевнені, що хочете видалити цю задачу?")) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    // Просто видаляємо елемент з екрана без перезавантаження всієї дошки
+                    document.getElementById(`task-${id}`).remove();
+                    console.log("Задачу видалено");
+                } else {
+                    alert("Не вдалося видалити задачу");
+                }
+            } catch (e) {
+                console.error("Помилка при видаленні:", e);
+            }
+        }
+
+        // 4. DRAG AND DROP
+        function allowDrop(ev) { ev.preventDefault(); }
+        function dragEnter(ev) { ev.currentTarget.classList.add('drop-zone-active'); }
+        function dragLeave(ev) { ev.currentTarget.classList.remove('drop-zone-active'); }
+
+        function drag(ev) { 
+            ev.dataTransfer.setData("taskId", ev.target.dataset.taskId); 
+            setTimeout(() => ev.target.classList.add('opacity-10'), 0);
+        }
+
+        async function drop(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drop-zone-active');
+            const taskId = ev.dataTransfer.getData("taskId");
+            const targetColumn = ev.currentTarget.closest('.kanban-column');
+            const statusId = ReverseStatusMap[targetColumn.dataset.status];
+
+            try {
+                const res = await fetch(`${API_URL}/${taskId}/status`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(statusId)
+                });
+                if (res.ok) loadTasks(); 
+            } catch (e) { alert("Сервер недоступний"); }
+        }
+
+        // 5. КЕРУВАННЯ ЗАДАЧАМИ
+        async function createTask() {
+            const title = document.getElementById('taskTitle').value;
+            if (!title) return alert("Вкажіть назву задачі");
+
+            const dto = {
+                title: title,
+                description: document.getElementById('taskDesc').value,
+                priority: parseInt(document.getElementById('taskPriority').value),
+                taskType: document.getElementById('taskType').value,
+                deadline: new Date().toISOString()
+            };
+
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(dto)
+            });
+
+            if (response.ok) {
+                document.getElementById('taskTitle').value = '';
+                document.getElementById('taskDesc').value = '';
+                toggleModal();
+                loadTasks();
+            }
+        }
+
+        function toggleModal() { document.getElementById('taskModal').classList.toggle('hidden'); }
+        function logout() { localStorage.clear(); location.reload(); }
+        function logout() { localStorage.clear(); location.reload(); }
+    </script>
+</body>
+</html>

@@ -1,7 +1,10 @@
-using TeamTaskManagementSystem.Domain.Entities;
-public interface ITaskObserver
+using DomainTask = TeamTaskManagementSystem.Domain.Entities.Task;
+namespace TeamTaskManagementSystem.Observer
 {
-    void OnTaskAssigned(Task task);
-    void OnTaskCompleted(Task task);
-    void OnStatusChanged(Task task);
+    public interface ITaskObserver
+    {
+        void OnTaskAssigned(DomainTask task);
+        void OnTaskCompleted(DomainTask task);
+        void OnStatusChanged(DomainTask task);
+    }
 }

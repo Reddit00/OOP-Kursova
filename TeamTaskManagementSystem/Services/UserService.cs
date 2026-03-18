@@ -1,17 +1,26 @@
+using System.Linq;
 using TeamTaskManagementSystem.Domain.Entities;
-public class UserService
+using TeamTaskManagementSystem.Repositories;
+
+namespace TeamTaskManagementSystem.Services
 {
-    private readonly IUserRepository _users;
-    public UserService(IUserRepository users)
+    public class UserService
     {
-        _users = users;
-    }
-    public async Task<List<ApplicationUser>> GetUsers()
-    {
-        return await _users.GetAll();
-    }
-    public async Task AddUser(ApplicationUser user)
-    {
-        await _users.Add(user);
+        private readonly IUserRepository _userRepo;
+
+        public UserService(IUserRepository userRepo)
+        {
+            _userRepo = userRepo;
+        }
+
+        public ApplicationUser GetUserById(int id)
+        {
+            return _userRepo.GetById(id);
+        }
+
+        public ApplicationUser? GetUserByEmail(string email)
+        {
+            return _userRepo.GetAll().FirstOrDefault(u => u.Email == email);
+        }
     }
 }

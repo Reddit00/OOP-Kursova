@@ -1,7 +1,14 @@
-using TeamTaskManagementSystem.Domain.Entities;
-public interface ITaskRepository
+using System.Collections.Generic;
+using DomainTask = TeamTaskManagementSystem.Domain.Entities.Task;
+
+namespace TeamTaskManagementSystem.Repositories
 {
-    Task Add(Task task);
-    Task<Task> GetById(int id);
-    Task<List<Task>> GetAll();
+    public interface ITaskRepository
+    {
+        List<DomainTask> GetAll();
+        DomainTask GetById(int id);
+        void Add(DomainTask task);
+        void Update(DomainTask task);
+        void Delete(int id);
+    }
 }

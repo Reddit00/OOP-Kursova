@@ -1,45 +1,107 @@
-using TeamTaskManagementSystem.Domain.Entities;
-using TeamTaskManagementSystem.Domain.Enums;
+using System;
+using System.Collections.Generic;
 using TeamTaskManagementSystem.DTOs;
 using TeamTaskManagementSystem.Factories;
-using TeamTaskManagementSystem.Observers;
-namespace TeamTaskManagementSystem.Services;
-public class TaskService
+using TeamTaskManagementSystem.Observer;
+using TeamTaskManagementSystem.Repositories;
+using TeamTaskManagementSystem.UnitOfWork;
+
+// Важливі аліаси для уникнення конфліктів із системними Task
+using TaskStatus = TeamTaskManagementSystem.Domain.Enums.TaskStatus;
+using DomainTask = TeamTaskManagementSystem.Domain.Entities.Task;
+
+namespace TeamTaskManagementSystem.Services
 {
-    private readonly IUnitOfWork _uow;
-    private readonly IEnumerable<ITaskObserver> _observers;
-    public TaskService(IUnitOfWork uow, IEnumerable<ITaskObserver> observers)
+    public class TaskService
     {
-        _uow = uow;
-        _observers = observers;
-    }
-    public async Task<List<Task>> GetTasks()
-    {
-        return await _uow.Tasks.GetAll();
-    }
-    public async Task<Task> CreateFromDto(TaskDto dto)
-    {
-        TaskFactory factory;
-        if (dto.Type == "bug")
-            factory = new BugTaskFactory();
-        else
-            factory = new FeatureTaskFactory();
-        var task = factory.CreateTask(dto);
-        await _uow.Tasks.Add(task);
-        await _uow.Save();
-        foreach (var o in _observers)
-            o.OnTaskAssigned(task);
-        return task;
-    }
-    public async Task ChangeStatus(int id, TaskStatus status)
-    {
-        var task = await _uow.Tasks.GetById(id);
-        task.Status = status;
-        await _uow.Save();
-        foreach (var o in _observers)
-            o.OnStatusChanged(task);
-        if (status == TaskStatus.Done)
-            foreach (var o in _observers)
-                o.OnTaskCompleted(task);
+        private readonly ITaskRepository _taskRepo;
+        private readonly IUnitOfWork _uow;
+        private readonly IEnumerable<ITaskObserver> _observers;
+
+        public TaskService(ITaskRepository taskRepo, IUnitOfWork uow, IEnumerable<ITaskObserver> observers)
+        {
+            _taskRepo = taskRepo;
+            _uow = uow;
+            _observers = observers;
+        }
+        // Метод для бота (отримати всі задачі)
+        public IEnumerable<DomainTask> GetAll()
+        {
+            return _taskRepo.GetAll();
+        }
+
+        // Метод для контролера (отримати задачу по ID)
+        public DomainTask GetById(int id)
+        {
+            return _taskRepo.GetById(id);
+        }
+        public DomainTask CreateTask(TaskDto dto)
+        {
+            // Використовуємо патерн Factory для створення потрібного типу задачі
+            ITaskFactory factory = dto.TaskType?.ToLower() == "bug" 
+                ? new BugTaskFactory() 
+                : new FeatureTaskFactory();
+
+            var task = factory.CreateTask(dto);
+            
+            _taskRepo.Add(task);
+            _uow.Save(); // Зберігаємо через Unit of Work
+
+            return task;
+        }
+
+        public void AssignTask(int taskId, int userId)
+        {
+            var task = _taskRepo.GetById(taskId);
+            if (task != null)
+            {
+                task.AssignedToId = userId;
+                _taskRepo.Update(task);
+                _uow.Save();
+                
+                // Сповіщаємо підписників (Observer Pattern)
+                foreach (var observer in _observers)
+                {
+                    observer.OnTaskAssigned(task);
+                }
+            }
+        }
+
+        public void ChangeStatus(int taskId, TaskStatus status)
+        {
+            var task = _taskRepo.GetById(taskId);
+            if (task != null)
+            {
+                task.Status = status;
+                _taskRepo.Update(task);
+                _uow.Save();
+
+                // Сповіщаємо про зміну статусу
+                foreach (var observer in _observers)
+                {
+                    observer.OnStatusChanged(task);
+                    
+                    // Якщо задачу завершено, викликаємо додаткову подію
+                    if (status == TaskStatus.Done)
+                    {
+                        observer.OnTaskCompleted(task);
+                    }
+                }
+            }
+        }
+
+        public void CreateSimpleTask(string text)
+        {
+            // Найпростіша реалізація для Telegram бота
+            var dto = new TaskDto 
+            { 
+                Title = text, 
+                TaskType = "Feature",
+                Description = "Створено через Telegram",
+                Deadline = DateTime.UtcNow.AddDays(7)
+            };
+            
+            CreateTask(dto);
+        }
     }
 }

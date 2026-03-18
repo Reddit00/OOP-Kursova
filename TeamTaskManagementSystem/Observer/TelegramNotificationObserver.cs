@@ -1,40 +1,42 @@
-using Telegram.Bot;
-using TeamTaskManagementSystem.Domain.Entities;
+using System;
+using System.Net.Http;
+using DomainTask = TeamTaskManagementSystem.Domain.Entities.Task;
 
-namespace TeamTaskManagementSystem.Observers;
-
-public class TelegramNotificationObserver : ITaskObserver
+namespace TeamTaskManagementSystem.Observer
 {
-    private readonly TelegramBotClient _bot;
-
-    private readonly long _chatId = -1001944410868;
-
-    public TelegramNotificationObserver()
+    public class TelegramNotificationObserver : ITaskObserver
     {
-        _bot = new TelegramBotClient("bot8769228906:AAFRbQQUNdf2kZ_COpdyGQN39Cnl7Vp9xvc");
-    }
+        // Вставте ваші дані сюди
+        private readonly string _botToken = "8716433342:AAHoah5Humclg2I9Rwq2TxlmWbR2DaLusvA"; 
+        private readonly string _chatId = "565247884"; 
+        
+        private static readonly HttpClient client = new HttpClient();
 
-    public async void OnTaskAssigned(Task task)
-    {
-        await _bot.SendTextMessageAsync(
-            _chatId,
-            $"Завдаяння додано\n\n{task.Title}"
-        );
-    }
+        public void OnTaskAssigned(DomainTask task)
+        {
+            SendMessage($"[TaskFlow] Задачу '{task.Title}' призначено користувачу ID: {task.AssignedToId}");
+        }
 
-    public async void OnTaskCompleted(Task task)
-    {
-        await _bot.SendTextMessageAsync(
-            _chatId,
-            $"Завдання виконано\n\n{task.Title}"
-        );
-    }
+        public void OnTaskCompleted(DomainTask task)
+        {
+            SendMessage($"[TaskFlow] Задачу '{task.Title}' виконано.");
+        }
 
-    public async void OnStatusChanged(Task task)
-    {
-        await _bot.SendTextMessageAsync(
-            _chatId,
-            $"Статус в обробці\n\n{task.Title}\n{task.Status}"
-        );
+        public void OnStatusChanged(DomainTask task)
+        {
+            SendMessage($"[TaskFlow] Статус задачі '{task.Title}' змінено на {task.Status}");
+        }
+
+        private void SendMessage(string message)
+        {
+            // Перевірка, щоб код не впав
+            if (string.IsNullOrEmpty(_chatId) || _chatId == "565247884") return;
+
+            // URL для запиту до Telegram API
+            string url = $"https://api.telegram.org/bot8716433342:AAHoah5Humclg2I9Rwq2TxImWbR2DaLusvA/sendMessage?chat_id={_chatId}&text={Uri.EscapeDataString(message)}";
+            System.Threading.Tasks.Task.Run(() => client.GetAsync(url));
+            
+            Console.WriteLine($"[Telegram] Відправлено повідомлення: {message}");
+        }
     }
 }

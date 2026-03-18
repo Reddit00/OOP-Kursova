@@ -1,5 +1,7 @@
-namespace TeamTaskManagementSystem.Domain.Entities;
-public class FeatureTask : Task
+namespace TeamTaskManagementSystem.Domain.Entities
 {
-    public string FeatureArea { get; set; }
+    public class FeatureTask : Task
+    {
+        public string FeatureArea { get; set; }
+    }
 }

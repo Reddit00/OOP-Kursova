@@ -1,16 +1,17 @@
-using TeamTaskManagementSystem.Domain.Entities;
-public class ApiNotificationObserver : ITaskObserver
+using System;
+using DomainTask = TeamTaskManagementSystem.Domain.Entities.Task;
+namespace TeamTaskManagementSystem.Observer
 {
-    public void OnTaskAssigned(Task task)
+    public class ApiNotificationObserver : ITaskObserver
     {
-        Console.WriteLine($"API Notification: Task assigned {task.Title}");
-    }
-    public void OnTaskCompleted(Task task)
-    {
-        Console.WriteLine($"API Notification: Task completed {task.Title}");
-    }
-    public void OnStatusChanged(Task task)
-    {
-        Console.WriteLine($"API Notification: Status changed {task.Status}");
+        public void OnTaskAssigned(DomainTask task) => SendApiWebhook(task, "Assigned");
+        public void OnTaskCompleted(DomainTask task) => SendApiWebhook(task, "Completed");
+        public void OnStatusChanged(DomainTask task) => SendApiWebhook(task, "StatusChanged");
+
+        private void SendApiWebhook(DomainTask task, string eventName)
+        {
+            // Імітація відправки HTTP запиту (Webhook) до іншої системи
+            Console.WriteLine($"[API Webhook] Відправка події '{eventName}' для задачі ID: {task.Id}");
+        }
     }
 }

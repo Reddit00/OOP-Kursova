@@ -1,20 +1,18 @@
-using TeamTaskManagementSystem.Data;
-public class UnitOfWork : IUnitOfWork
+using TeamTaskManagementSystem.Database;
+namespace TeamTaskManagementSystem.UnitOfWork
 {
-    private readonly AppDbContext _context;
-    public ITaskRepository Tasks { get; }
-    public IUserRepository Users { get; }
-    public UnitOfWork(
-        AppDbContext context,
-        ITaskRepository tasks,
-        IUserRepository users)
+    public class UnitOfWork : IUnitOfWork
     {
-        _context = context;
-        Tasks = tasks;
-        Users = users;
-    }
-    public async Task Save()
-    {
-        await _context.SaveChangesAsync();
+        private readonly ApplicationDbContext _context;
+
+        public UnitOfWork(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        public void Save()
+        {
+            _context.SaveChanges();
+        }
     }
 }

@@ -1,7 +1,13 @@
-namespace TeamTaskManagementSystem.Domain.Entities;
-public class Team
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+namespace TeamTaskManagementSystem.Domain.Entities
 {
-    public int Id { get; set; }
-    public string Name { get; set; }
-    public List<UserTeam> UserTeams { get; set; } = new();
+    public class Team
+    {
+        [Key]
+        public int Id { get; set; }
+        [Required]
+        public string Name { get; set; }
+        public virtual ICollection<UserTeam> UserTeams { get; set; } = new List<UserTeam>();
+    }
 }

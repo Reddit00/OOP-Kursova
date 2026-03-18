@@ -1,60 +1,68 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
-using TeamTaskManagementSystem.Data;
+using TeamTaskManagementSystem.Database;
+using TeamTaskManagementSystem.Observer;
 using TeamTaskManagementSystem.Repositories;
 using TeamTaskManagementSystem.Services;
-using TeamTaskManagementSystem.Observers;
-
+using TeamTaskManagementSystem.UnitOfWork;
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddControllers();
-
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddCors(options => {
+    options.AddPolicy("AllowAll", policy => {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+builder.Services.AddDbContext<ApplicationDbContext>(options => 
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<ITaskRepository, TaskRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-builder.Services.AddScoped<TaskService>();
-builder.Services.AddScoped<UserService>();
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<IUnitOfWork, TeamTaskManagementSystem.UnitOfWork.UnitOfWork>();
 
 builder.Services.AddScoped<ITaskObserver, TelegramNotificationObserver>();
-builder.Services.AddScoped<ITaskObserver, LoggerObserver>();
 builder.Services.AddScoped<ITaskObserver, NotificationObserver>();
-builder.Services.AddScoped<ITaskObserver, ApiNotificationObserver>();
+builder.Services.AddScoped<ITaskObserver, LoggerObserver>();
 
-builder.Services.AddAuthentication("Bearer")
-.AddJwtBearer(options =>
-{
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = false,
-        ValidateAudience = false,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey =
-        new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(
-                builder.Configuration["Jwt:Key"]))
-    };
-});
+builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddHostedService<TelegramBotService>();
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddControllers();
 
 var app = builder.Build();
-
-app.UseSwagger();
-app.UseSwaggerUI();
-
-app.UseAuthentication();
+app.UseCors("AllowAll"); 
 app.UseAuthorization();
-
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    context.Database.EnsureCreated(); 
+    // Teamlead
+    if (!context.Users.Any(u => u.Email == "admin@gmail.com"))
+    {
+        context.Users.Add(new TeamTaskManagementSystem.Domain.Entities.ApplicationUser 
+        { 
+            Email = "admin@gmail.com", 
+            UserName = "admin@gmail.com", 
+            FullName = "Головний Тімлід", 
+            Role = "teamlead" 
+        });
+    }
+    // Worker
+    if (!context.Users.Any(u => u.Email == "worker@gmail.com"))
+    {
+        context.Users.Add(new TeamTaskManagementSystem.Domain.Entities.ApplicationUser 
+        { 
+            Email = "worker@gmail.com", 
+            UserName = "worker@gmail.com", 
+            FullName = "Звичайний Робітник", 
+            Role = "worker" 
+        });
+    }
+
+    context.SaveChanges();
+}
 
 app.Run();
